@@ -10,6 +10,10 @@ android {
         def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
         versionCode Integer.parseInt(run)
         versionName '0.1.' + run
+        // Emulator test එකේදී විතරක් බොරු Gemini server එකක්
+        def api = System.getenv('SMOKE_TEST') ? 'http://10.0.2.2:8099/' : 'https://generativelanguage.googleapis.com/v1beta/models/'
+        buildConfigField 'String', 'API', "\"${api}\""
+        manifestPlaceholders = [cleartext: System.getenv('SMOKE_TEST') ? 'true' : 'false']
     }
     signingConfigs {
         // හැම build එකකම එකම key එක: update කරද්දී uninstall කරන්න ඕන නෑ
@@ -21,6 +25,7 @@ android {
             keyPassword 'android'
         }
     }
+    buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

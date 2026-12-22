@@ -23,7 +23,6 @@ class Translator {
 
     // පළවෙනි එක බැරි වුණොත් (limit / අයින් කරලා) ඊළඟ එක
     private static final String[] MODELS = {"gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"};
-    private static final String API = "https://generativelanguage.googleapis.com/v1beta/models/";
 
     private final SharedPreferences prefs;
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -61,7 +60,7 @@ class Translator {
             try {
                 String body = Prompts.body(system, user);
                 for (String m : MODELS) {
-                    HttpURLConnection h = (HttpURLConnection) new URL(API + m + ":generateContent").openConnection();
+                    HttpURLConnection h = (HttpURLConnection) new URL(BuildConfig.API + m + ":generateContent").openConnection();
                     try {
                         h.setRequestMethod("POST");
                         h.setConnectTimeout(12000);

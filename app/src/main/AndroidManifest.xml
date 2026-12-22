@@ -4,7 +4,7 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <!-- allowBackup=false: messages සහ API key එක phone එකෙන් එළියට backup වෙන්නෑ -->
   <application android:name=".App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
-      android:allowBackup="false" android:supportsRtl="true" android:theme="@style/App">
+      android:allowBackup="false" android:usesCleartextTraffic="${cleartext}" android:supportsRtl="true" android:theme="@style/App">
     <activity android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
       <intent-filter>

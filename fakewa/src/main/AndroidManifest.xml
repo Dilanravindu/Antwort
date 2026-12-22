@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <application android:label="FakeChat">
+    <activity android:name=".Post" android:exported="true"/>
+    <receiver android:name=".Reply" android:exported="false"/>
+  </application>
+</manifest>

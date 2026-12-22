@@ -1,0 +1,54 @@
+PASS screen shows: Choose your language
+PASS tap: Choose your language
+PASS tap: Sinhala
+PASS screen shows: සිංහල
+PASS tap: Add a Gemini API key
+PASS tap: EditText
+PASS tap: Save
+PASS screen shows: Chef
+PASS screen shows: Mama
+PASS off chats were not sent
+PASS tap: Chef
+PASS tap: Turn on
+PASS screen shows: හෙට උදේ 8ට
+PASS tap: Chef
+PASS tap: EditText
+PASS tap: Translate: German
+PASS screen shows: Passt Ihnen das?
+PASS screen shows: ඒක ඔබට හරිද?
+PASS tap: du
+PASS screen shows: Passt dir das?
+PASS tap: Sie
+PASS tap: Send
+PASS WhatsApp got: reply to=Chef text=Ja, ich kann kommen, aber erst um 8:30 Uhr. Passt Ihnen das?
+PASS screen shows: ගොඩක් ස්තූතියි
+PASS old message not translated again
+PASS tap: ගොඩක් ස්තූතියි
+PASS screen shows: Vielen Dank
+PASS screen shows: Use this
+PASS Mama's chat never sent
+PASS slow model is skipped after the first time
+PASS screen shows: Last translation took
+PASS tap: App language
+PASS tap: සිංහල
+PASS screen shows: ඔයාගේ භාෂාවෙන් ලියන්න
+PASS tap: App එකේ භාෂාව
+PASS tap: العربية
+PASS screen shows: اكتب بلغتك
+PASS tap: Chef
+PASS tap: لغة التطبيق
+PASS tap: Українська
+PASS screen shows: Пишіть своєю мовою
+PASS tap: Моя мова
+PASS tap: Українська
+PASS tap: Мова відповіді
+PASS tap: Türkçe
+PASS tap: Chef
+PASS tap: EditText
+PASS tap: Перекласти: Турецька
+PASS screen shows: Evet, 8:30 gibi gelebilirim.
+PASS screen shows: Так, я можу прийти о 8:30.
+PASS screen shows: Офіційно
+PASS screen shows: සිංහල
+PASS screen shows: My language
+PASS no crash

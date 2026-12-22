@@ -2,7 +2,8 @@
 # බොරු WhatsApp + බොරු Gemini එක්ක මුල ඉඳන් අගටම: message එක එනවා -> සිංහල -> reply -> German -> යනවා
 P=com.dilan.antwort
 mkdir -p shots; rm -f /tmp/gemini.log; touch /tmp/gemini.log
-python3 .github/fake_gemini.py & 
+python3 .github/fake_gemini.py > /dev/null 2>&1 &
+SERVER=$!; trap 'kill $SERVER' EXIT
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r fakewa/build/outputs/apk/debug/fakewa-debug.apk
 adb shell pm grant com.whatsapp android.permission.POST_NOTIFICATIONS

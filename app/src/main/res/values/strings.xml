@@ -7,10 +7,10 @@
   <string name="step_key">Gemini API key එක දාන්න</string>
   <string name="step_key_sub">පරිවර්තනය කරන්නේ මේකෙන්. නොමිලේ ගන්න පුළුවන්.</string>
   <string name="step_access">WhatsApp notifications කියවන්න දෙන්න</string>
-  <string name="step_access_sub">Settings එකේ Antwort on කරන්න. "Restricted setting" කියලා ආවොත් පහළ උපදෙස් බලන්න.</string>
+  <string name="step_access_sub">Settings එකේ Antwort on කරන්න. \"Restricted setting\" කියලා ආවොත් පහළ උපදෙස් බලන්න.</string>
   <string name="step_notify">Notifications පෙන්නන්න දෙන්න</string>
   <string name="step_notify_sub">ආපු message එක සිංහලෙන් පෙන්නන්න.</string>
-  <string name="restricted">"Restricted setting" ආවොත්: App info ඇරලා, උඩ දකුණේ තිත් තුන ඔබලා, "Allow restricted settings" තෝරන්න. ඊට පස්සේ ආයෙත් on කරන්න.</string>
+  <string name="restricted">\"Restricted setting\" ආවොත්: App info ඇරලා, උඩ දකුණේ තිත් තුන ඔබලා, \"Allow restricted settings\" තෝරන්න. ඊට පස්සේ ආයෙත් on කරන්න.</string>
   <string name="open_info">App info අරින්න</string>
   <string name="chats">Chats</string>
   <string name="chats_empty">තාම chat එකක් නෑ. WhatsApp message එකක් ආවම ඒ කෙනාගේ නම මෙතන පේනවා.</string>
@@ -25,7 +25,7 @@
   <string name="lang_en" translatable="false">English</string>
   <string name="change_key">Gemini API key එක වෙනස් කරන්න</string>
   <string name="key_title">Gemini API key</string>
-  <string name="key_body">Google AI Studio එකට ගිහින් "Create API key" ඔබලා, ඒක copy කරලා මෙතන paste කරන්න. Key එක save වෙන්නේ මේ phone එකේ විතරයි.</string>
+  <string name="key_body">Google AI Studio එකට ගිහින් \"Create API key\" ඔබලා, ඒක copy කරලා මෙතන paste කරන්න. Key එක save වෙන්නේ මේ phone එකේ විතරයි.</string>
   <string name="key_get">Key එක ගන්න</string>
   <string name="save">Save</string>
   <string name="cancel">එපා</string>

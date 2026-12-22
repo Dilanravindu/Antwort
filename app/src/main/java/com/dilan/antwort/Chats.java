@@ -85,12 +85,12 @@ class Chats {
     private void translate(Chat c, Chat.Msg m, boolean notify) {
         m.busy = true;
         m.fail = null;
-        App.translator.toReader(m.german, (text, fail) -> {
+        App.translator.toReader(m.theirs, (text, fail) -> {
             m.busy = false;
             m.reader = text;
             m.fail = fail;
             // පරිවර්තනය බැරි වුණත් message එකක් ආව බව කියනවා
-            if (notify && c.on && !c.key.equals(open)) notifyUser(c, text != null ? text : m.german);
+            if (notify && c.on && !c.key.equals(open)) notifyUser(c, text != null ? text : m.theirs);
             changed();
         });
     }
@@ -129,12 +129,12 @@ class Chats {
     }
 
     /** WhatsApp notification එකේ Reply button එක හරහා යවනවා. false = link එක නෑ / ඉකුත් වෙලා. */
-    boolean send(Chat c, String german) {
+    boolean send(Chat c, String theirs) {
         Notification.Action a = replies.get(c.key);
         if (a == null || a.getRemoteInputs() == null) return false;
         Intent i = new Intent();
         Bundle b = new Bundle();
-        for (RemoteInput r : a.getRemoteInputs()) if (r.getAllowFreeFormInput()) b.putCharSequence(r.getResultKey(), german);
+        for (RemoteInput r : a.getRemoteInputs()) if (r.getAllowFreeFormInput()) b.putCharSequence(r.getResultKey(), theirs);
         RemoteInput.addResultsToIntent(a.getRemoteInputs(), i, b);
         RemoteInput.setResultsSource(i, RemoteInput.SOURCE_FREE_FORM_INPUT);
         try {

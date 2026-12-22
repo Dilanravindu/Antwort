@@ -3,6 +3,7 @@ package com.dilan.antwort;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -18,11 +19,28 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.Locale;
 
-/** පාට සහ පොදු views. රන් පාට = German, සුදු = ඔයාගේ භාෂාව: හැම screen එකකම එහෙමයි. */
+/** පාට සහ පොදු views. රන් පාට = එයාලගේ භාෂාව, සුදු = ඔයාගේ භාෂාව: හැම screen එකකම එහෙමයි. */
 abstract class Base extends Activity {
     static final int BG = 0xFF12110F, CARD = 0xFF1E1C19, CARD2 = 0xFF2B2824, INK = 0xFFF5F1EA, MUTED = 0xFFA8A296,
             GOLD = 0xFFF2B632, ON_GOLD = 0xFF12110F, RED = 0xFFFF8A7A;
+
+    private String ui;   // මේ screen එක හදපු භාෂාව
+
+    @Override
+    protected void attachBaseContext(Context c) {
+        ui = Langs.prefs(c).getString("ui", "");
+        super.attachBaseContext(Langs.wrap(c));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!ui.equals(Langs.prefs(this).getString("ui", ""))) recreate();
+    }
+
+    Locale locale() { return getResources().getConfiguration().getLocales().get(0); }
 
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -104,11 +122,11 @@ abstract class Base extends Activity {
         return b;
     }
 
-    /** යන German එකයි ඒකේ තේරුමයි. meaning: null = තාම එනවා, "" = බැරි වුණා. */
-    LinearLayout draft(String german, String meaning) {
+    /** යන message එකයි ඒකේ තේරුමයි. meaning: null = තාම එනවා, "" = බැරි වුණා. */
+    LinearLayout draft(String theirs, String meaning) {
         LinearLayout c = box(true);
         c.addView(text(getString(R.string.will_send), 13, MUTED));
-        TextView g = text(german, 18, GOLD);
+        TextView g = text(theirs, 18, GOLD);
         g.setTextIsSelectable(true);
         c.addView(g, row(2));
         c.addView(text(getString(R.string.means), 13, MUTED), row(12));

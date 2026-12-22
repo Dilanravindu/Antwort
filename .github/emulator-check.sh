@@ -25,11 +25,14 @@ for m in re.finditer(r'<node [^>]*>', x):
 sys.exit(1)
 PY
 ok $? "tap: $1"; sleep 2; }
+find() { for n in $(seq 1 25); do dump; if grep -qF "$1" /tmp/ui.xml; then tap "$1"; return; fi; adb shell input swipe 540 1500 540 900 400; sleep 1; done; ok 1 "find: $1"; }
 msg() { adb shell "am start -W -n com.whatsapp/.Post --es from '$1' --es text '$2'" > /dev/null; sleep 4; }
 sent() { adb logcat -d -s FAKEWA | grep -qF "$1"; ok $? "WhatsApp got: $1"; }
 
 adb shell am start -W -n $P/.MainActivity; shot 01-setup
-tap "Gemini API key එක දාන්න"
+has "Choose your language"
+tap "Choose your language"; shot 01b-languages 1; find "Sinhala"; has "සිංහල"
+tap "Add a Gemini API key"
 tap "EditText" class; adb shell input text "test-key-123"; shot 02-key 1
 tap "Save"; sleep 7
 adb shell cmd notification allow_listener $P/$P.Listener
@@ -39,15 +42,15 @@ msg Chef "Können Sie morgen um 8 Uhr kommen? Lukas ist krank."
 adb shell am start -W -n $P/.MainActivity; shot 03-chats
 has "Chef"; has "Mama"
 ! grep -qE "4711|morgen" /tmp/gemini.log; ok $? "off chats were not sent"
-tap "Chef"; shot 04-confirm 1; tap "On කරන්න"; sleep 3
+tap "Chef"; shot 04-confirm 1; tap "Turn on"; sleep 3
 has "හෙට උදේ 8ට"
 tap "Chef"; shot 05-chat
 tap "EditText" class; adb shell input text "ow%smata%senna%spuluwan%s8:30ta"; shot 06-typing 2
-tap "German කරන්න"; sleep 4; shot 07-preview
+tap "Translate: German"; sleep 4; shot 07-preview
 has "Passt Ihnen das?"; has "ඒක ඔබට හරිද?"
 tap "du"; sleep 5; shot 08-du; has "Passt dir das?"
 tap "Sie"; sleep 5
-tap "යවන්න"; shot 09-sent 2
+tap "Send"; shot 09-sent 2
 sent "reply to=Chef text=Ja, ich kann kommen, aber erst um 8:30 Uhr. Passt Ihnen das?"
 adb shell input keyevent HOME
 msg Chef "Vielen Dank! 8:30 Uhr passt."
@@ -57,13 +60,29 @@ has "ගොඩක් ස්තූතියි"
 tap "ගොඩක් ස්තූතියි"; shot 11-from-notification; has "Vielen Dank"
 adb shell input keyevent HOME
 adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -n $P/.SelectActivity --es android.intent.extra.PROCESS_TEXT 'mata 8:30ta enna puluwan'"; shot 12-select 5
-has "මේක දාන්න"
+has "Use this"
 adb shell input keyevent BACK
 adb shell cmd uimode night yes; adb shell settings put system font_scale 1.3; sleep 2
 adb shell am start -W -n $P/.MainActivity; sleep 1; adb shell input keyevent BACK; adb shell am start -W -n $P/.MainActivity; shot 13-large-text
 ! grep -q 4711 /tmp/gemini.log; ok $? "Mama's chat never sent"
 [ "$(grep -c "3.5-flash-lite" /tmp/gemini.log)" -le 3 ]; ok $? "slow model is skipped after the first time"
-has "අන්තිම පරිවර්තනයට"
+lang() { tap "$1"; find "$2"; sleep 2; }   # settings row එකක් ඔබලා භාෂාවක් තෝරනවා
+has "Last translation took"
+adb shell settings put system font_scale 1.0; sleep 2
+adb shell am start -W -n $P/.MainActivity; sleep 1
+lang "App language" "සිංහල"; shot 14-ui-si; has "ඔයාගේ භාෂාවෙන් ලියන්න"
+lang "App එකේ භාෂාව" "العربية"; shot 15-ui-ar; has "اكتب بلغتك"
+tap "Chef"; shot 16-chat-ar; adb shell input keyevent BACK; sleep 1
+lang "لغة التطبيق" "Українська"; shot 17-ui-uk; has "Пишіть своєю мовою"
+# වෙන ජාතියක කෙනෙක්: Ukrainian කතා කරන කෙනෙක් Turkish වලින් reply කරනවා
+lang "Моя мова" "Українська"; lang "Мова відповіді" "Türkçe"; shot 18-uk-tr
+tap "Chef"; tap "EditText" class; adb shell input text "ya%smozhu%s8:30"; sleep 1
+tap "Перекласти: Турецька"; sleep 6; shot 19-uk-tr-preview; has "Evet, 8:30 gibi gelebilirim."; has "Так, я можу прийти о 8:30."; has "Офіційно"
+# Build 3 එකෙන් update වෙන කෙනෙක්ගේ සිංහල තේරීම නැති වෙන්නෑ
+adb shell am force-stop $P
+echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="key">k</string></map>' > /tmp/app.xml
+adb push /tmp/app.xml /data/local/tmp/app.xml > /dev/null; adb shell "run-as $P cp /data/local/tmp/app.xml shared_prefs/app.xml"
+adb shell am start -W -n $P/.MainActivity; shot 20-upgraded; has "සිංහල"; has "My language"
 adb logcat -d -b crash > shots/crash.txt
 ! grep -q "$P" shots/crash.txt; ok $? "no crash"
 cp /tmp/gemini.log shots/

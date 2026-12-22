@@ -19,7 +19,7 @@ public class ChatActivity extends Base {
     private ScrollView scroll;
     private EditText input;
     // දැන් හදන reply එක
-    private String original, german, meaning;
+    private String original, theirs, meaning;
     private int turn;   // පරණ උත්තර අයින් කරන්න
     private String typed = "";
 
@@ -50,7 +50,7 @@ public class ChatActivity extends Base {
 
     private void load(Intent i) {
         turn++;
-        original = german = meaning = null;
+        original = theirs = meaning = null;
         c = App.chats.get(i.getStringExtra("key"));
         if (c == null) {
             finish();
@@ -66,8 +66,8 @@ public class ChatActivity extends Base {
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams p = fill();
-        p.leftMargin = dp(4);
-        p.rightMargin = dp(12);
+        p.setMarginStart(dp(4));
+        p.setMarginEnd(dp(12));
         head.addView(name, p);
         tone = box(false);
         head.addView(tone);
@@ -116,8 +116,9 @@ public class ChatActivity extends Base {
     private void tones() {
         tone.removeAllViews();
         tone.setBackground(shape(CARD2, 12));
-        tone.addView(toneButton("Sie", true));
-        tone.addView(toneButton("du", false));
+        boolean de = App.translator.theirs().equals("de");
+        tone.addView(toneButton(de ? "Sie" : getString(R.string.formal), true));
+        tone.addView(toneButton(de ? "du" : getString(R.string.informal), false));
     }
 
     private View toneButton(String s, boolean formal) {
@@ -126,6 +127,7 @@ public class ChatActivity extends Base {
         t.setGravity(Gravity.CENTER);
         t.setMinWidth(dp(52));
         t.setMinHeight(dp(44));
+        t.setPadding(dp(12), 0, dp(12), 0);
         t.setSelected(on);
         t.setBackground(press(on ? GOLD : 0x00000000, 12));
         t.setOnClickListener(v -> {
@@ -133,7 +135,7 @@ public class ChatActivity extends Base {
             c.formal = formal;
             App.chats.changed();
             tones();
-            if (german != null) translate(original);   // පෙන්නන එකත් අලුත් වෙන්න ඕන
+            if (theirs != null) translate(original);   // පෙන්නන එකත් අලුත් වෙන්න ඕන
         });
         return t;
     }
@@ -148,7 +150,7 @@ public class ChatActivity extends Base {
             b.setBackground(shape(m.mine ? CARD2 : CARD, 16));
             String main = m.reader != null ? m.reader : m.busy ? getString(R.string.translating) : null;
             if (main != null) b.addView(text(main, 17, m.reader == null ? MUTED : INK));
-            TextView de = text(m.german, 14, GOLD);
+            TextView de = text(m.theirs, 14, GOLD);
             de.setTextIsSelectable(true);
             b.addView(de, row(main == null ? 0 : 6));
             if (m.reader == null && !m.busy) {
@@ -161,8 +163,8 @@ public class ChatActivity extends Base {
             LinearLayout.LayoutParams p = lp(-2, -2);
             p.topMargin = dp(8);
             p.gravity = m.mine ? Gravity.END : Gravity.START;
-            if (m.mine) p.leftMargin = dp(44);
-            else p.rightMargin = dp(44);
+            if (m.mine) p.setMarginStart(dp(44));
+            else p.setMarginEnd(dp(44));
             list.addView(b, p);
         }
         down();
@@ -187,28 +189,30 @@ public class ChatActivity extends Base {
         input.setBackground(shape(CARD2, 14));
         input.setPadding(dp(14), dp(12), dp(14), dp(12));
         bottom.addView(input, lp(-1, -2));
-        bottom.addView(button(R.string.to_german, true, v -> {
+        Button go = button(R.string.translate_to, true, v -> {
             String t = input.getText().toString().trim();
             if (!t.isEmpty()) translate(t);
-        }), row(10));
+        });
+        go.setText(getString(R.string.translate_to, Langs.name(App.translator.theirs(), locale())));
+        bottom.addView(go, row(10));
     }
 
     private void translate(String text) {
         int my = ++turn;
         original = text;
-        german = meaning = null;
+        theirs = meaning = null;
         bottom.removeAllViews();
         bottom.addView(text(text, 16, INK));
         bottom.addView(text(getString(R.string.translating), 15, MUTED), row(8));
         bottom.addView(button(R.string.edit, false, v -> edit()), row(12));
-        App.translator.toGerman(text, c.formal, c.context(), (de, fail) -> {
+        App.translator.toTheirs(text, c.formal, c.context(), (de, fail) -> {
             if (my != turn || isDestroyed()) return;
             if (de == null) {
                 edit();
                 toast(getString(Translator.message(fail)));
                 return;
             }
-            german = de;
+            theirs = de;
             preview();
             App.translator.toReader(de, (back, f) -> {
                 if (my != turn || isDestroyed()) return;
@@ -228,12 +232,12 @@ public class ChatActivity extends Base {
                         getResources().getDisplayMetrics().heightPixels * 2 / 5, View.MeasureSpec.AT_MOST));
             }
         };
-        s.addView(draft(german, meaning));
+        s.addView(draft(theirs, meaning));
         bottom.addView(s);
         LinearLayout r = box(false);
         r.addView(button(R.string.edit, false, v -> edit()), fill());
         LinearLayout.LayoutParams p = fill();
-        p.leftMargin = dp(10);
+        p.setMarginStart(dp(10));
         Button go = meaning != null && meaning.isEmpty()
                 ? button(R.string.retry, true, v -> translate(original))
                 : button(R.string.send, true, v -> send());
@@ -246,20 +250,20 @@ public class ChatActivity extends Base {
     private void edit() {
         turn++;
         typed = original == null ? "" : original;
-        original = german = meaning = null;
+        original = theirs = meaning = null;
         compose();
         input.requestFocus();
     }
 
     private void send() {
-        if (german == null) return;
-        String de = german, or = original;
+        if (theirs == null) return;
+        String de = theirs, or = original;
         if (App.chats.send(c, de)) {
             c.outgoing(or, de, System.currentTimeMillis());
             App.chats.changed();
             toast(getString(R.string.sent));
             typed = "";
-            original = german = meaning = null;
+            original = theirs = meaning = null;
             turn++;
             compose();
             return;

@@ -50,7 +50,7 @@ public class SelectActivity extends Base {
             return;
         }
         // කාටද කියලා දන්නේ නැති නිසා ආරක්ෂිත එක: Sie
-        App.translator.toGerman(text, true, null, (de, fail) -> {
+        App.translator.toTheirs(text, true, null, (de, fail) -> {
             if (isDestroyed()) return;
             if (de == null) {
                 failed(fail);

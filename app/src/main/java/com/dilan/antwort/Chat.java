@@ -12,7 +12,7 @@ class Chat {
 
     static class Msg {
         boolean mine;
-        String german;      // එහා කෙනා දකින එක
+        String theirs;      // එහා කෙනා දකින එක
         String reader;      // Dilan කියවන / ලියපු එක (null = තාම නෑ)
         long time;
         boolean busy;       // save කරන්නෑ
@@ -34,16 +34,16 @@ class Chat {
         seen.add(id);
         while (seen.size() > KEEP) seen.remove(0);
         Msg m = new Msg();
-        m.german = text.trim();
+        m.theirs = text.trim();
         m.time = time;
         add(m);
         return m;
     }
 
-    void outgoing(String original, String german, long time) {
+    void outgoing(String original, String theirs, long time) {
         Msg m = new Msg();
         m.mine = true;
-        m.german = german;
+        m.theirs = theirs;
         m.reader = original;
         m.time = time;
         add(m);
@@ -59,7 +59,7 @@ class Chat {
     List<String> context() {
         List<String> c = new ArrayList<>();
         for (Msg m : msgs.subList(Math.max(0, msgs.size() - 4), msgs.size())) {
-            c.add((m.mine ? "Me: " : "Them: ") + m.german);
+            c.add((m.mine ? "Me: " : "Them: ") + m.theirs);
         }
         return c;
     }
@@ -67,7 +67,7 @@ class Chat {
     JSONObject json() throws JSONException {
         JSONArray a = new JSONArray();
         if (on) for (Msg m : msgs) {
-            JSONObject o = new JSONObject().put("mine", m.mine).put("de", m.german).put("t", m.time);
+            JSONObject o = new JSONObject().put("mine", m.mine).put("de", m.theirs).put("t", m.time);
             if (m.reader != null) o.put("rd", m.reader);
             a.put(o);
         }
@@ -90,7 +90,7 @@ class Chat {
             JSONObject j = a.getJSONObject(i);
             Msg m = new Msg();
             m.mine = j.getBoolean("mine");
-            m.german = j.getString("de");
+            m.theirs = j.getString("de");
             m.reader = j.has("rd") ? j.getString("rd") : null;
             m.time = j.getLong("t");
             c.msgs.add(m);

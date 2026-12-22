@@ -16,12 +16,14 @@ public class LogicTest {
 
     @Test public void bodyKeepsSinhalaAndQuotes() throws Exception {
         String t = "මම \"හෙට\" එනවා\n8ට";
-        JSONObject o = new JSONObject(Prompts.body(Prompts.toGerman(true), Prompts.wrap(t, Arrays.asList("Them: Hallo"))));
+        JSONObject o = new JSONObject(Prompts.body(Prompts.toTheirs("Sinhala", "German", true), Prompts.wrap(t, Arrays.asList("Them: Hallo"))));
         String sent = o.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text");
         assertTrue(sent.contains(t));
         assertTrue(sent.contains("Them: Hallo"));
-        assertTrue(Prompts.toGerman(true).contains("Sie"));
-        assertTrue(Prompts.toGerman(false).contains("du/dir"));
+        assertTrue(Prompts.toTheirs("Sinhala", "German", true).contains("Sie"));
+        assertTrue(Prompts.toTheirs("Sinhala", "German", false).contains("du/dir"));
+        String tr = Prompts.toTheirs("Ukrainian", "Turkish", true);
+        assertTrue(tr.contains("Turkish") && tr.contains("Ukrainian") && !tr.contains("Sie") && !tr.contains("German"));
     }
 
     @Test public void answers() throws Exception {

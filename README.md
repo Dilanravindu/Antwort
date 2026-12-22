@@ -1,7 +1,9 @@
 # Antwort
 
-WhatsApp එකට German වලින් ආපු messages සිංහලෙන් (හෝ English වලින්) පෙන්නලා, ඔයා සිංහලෙන් ලියන උත්තරේ German කරලා යවන Android app එකක්.
+An Android app for people who live with a language they don't speak yet. WhatsApp messages are shown in your own language, and what you write back is sent in theirs.
 
-- On කරපු chats විතරයි පරිවර්තනයට (Google Gemini) යන්නේ.
-- Gemini API key එක app එකේ දානවා. Code එකට දාන්න එපා.
-- APK එක: **Releases > latest > Antwort.apk**
+- Pick your language, the reply language and the app language separately.
+- Only chats you turn on are sent for translation (Google Gemini).
+- Every reply is translated back, so you see what it says before you send it.
+- The Gemini API key is entered in the app. Never put it in this repository.
+- Download: **Releases > latest > Antwort.apk**

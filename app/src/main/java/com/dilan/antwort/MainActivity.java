@@ -21,6 +21,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class MainActivity extends Base {
     private LinearLayout root;
@@ -66,8 +67,10 @@ public class MainActivity extends Base {
         root.addView(text(getString(R.string.tagline), 15, MUTED), row(2));
 
         boolean key = App.translator.hasKey(), access = access(), notif = notifications();
-        if (!key || !access || !notif) {
+        boolean lang = App.translator.picked();
+        if (!lang || !key || !access || !notif) {
             root.addView(bold(getString(R.string.setup), 17, INK), row(28));
+            step(lang, R.string.step_lang, R.string.step_lang_sub, v -> pickMine());
             step(key, R.string.step_key, R.string.step_key_sub, v -> askKey());
             step(access, R.string.step_access, R.string.step_access_sub, v -> openAccess());
             if (!access && Build.VERSION.SDK_INT >= 33) {
@@ -84,24 +87,64 @@ public class MainActivity extends Base {
         for (Chat c : l) chat(c);
 
         root.addView(bold(getString(R.string.settings), 17, INK), row(32));
-        root.addView(text(getString(R.string.read_lang), 15, INK), row(10));
-        LinearLayout lang = box(false);
-        lang.addView(choice(R.string.lang_si, true), fill());
-        LinearLayout.LayoutParams p = fill();
-        p.leftMargin = dp(8);
-        lang.addView(choice(R.string.lang_en, false), p);
-        root.addView(lang, row(8));
+        setting(R.string.my_lang, Langs.own(App.translator.mine()), v -> pickMine());
+        setting(R.string.their_lang, Langs.label(App.translator.theirs(), locale()), v -> pick(R.string.their_lang,
+                Langs.sorted("de", locale()), App.translator.theirs(), c -> {
+                    App.translator.setTheirs(c);
+                    draw();
+                }));
+        String ui = Langs.prefs(this).getString("ui", "");
+        setting(R.string.app_lang, ui.isEmpty() ? getString(R.string.lang_system) : Langs.own(ui), v -> pickUi(ui));
         if (key) root.addView(button(R.string.change_key, false, v -> askKey()), row(12));
         if (App.translator.last != null) {
             root.addView(text(getString(R.string.last_time, App.translator.last), 14, MUTED), row(12));
         }
     }
 
-    private View choice(int label, boolean sinhala) {
-        return button(label, App.translator.sinhala() == sinhala, v -> {
-            App.translator.setSinhala(sinhala);
+    private void setting(int title, String value, View.OnClickListener l) {
+        LinearLayout r = box(true);
+        r.setPadding(dp(16), dp(12), dp(16), dp(12));
+        r.setBackground(press(CARD, 14));
+        r.addView(text(getString(title), 14, MUTED));
+        r.addView(text(value, 17, INK), row(2));
+        r.setOnClickListener(l);
+        root.addView(r, row(10));
+    }
+
+    private void pickMine() {
+        pick(R.string.my_lang, Langs.sorted(Langs.phone(), locale()), App.translator.mine(), c -> {
+            App.translator.setMine(c);
             draw();
         });
+    }
+
+    private void pick(int title, List<String> codes, String now, Consumer<String> done) {
+        String[] names = new String[codes.size()];
+        for (int i = 0; i < names.length; i++) names[i] = Langs.label(codes.get(i), locale());
+        AlertDialog a = new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(names, codes.indexOf(now), (d, i) -> {
+                    d.dismiss();
+                    done.accept(codes.get(i));
+                })
+                .setNegativeButton(R.string.cancel, null).show();
+        a.getListView().setFastScrollEnabled(true);   // භාෂා 60කට වඩා
+    }
+
+    private void pickUi(String now) {
+        String[] names = new String[Langs.UI.length + 1];
+        names[0] = getString(R.string.lang_system);
+        int at = 0;
+        for (int i = 0; i < Langs.UI.length; i++) {
+            names[i + 1] = Langs.own(Langs.UI[i]);
+            if (Langs.UI[i].equals(now)) at = i + 1;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.app_lang)
+                .setSingleChoiceItems(names, at, (d, i) -> {
+                    d.dismiss();
+                    Langs.prefs(this).edit().putString("ui", i == 0 ? "" : Langs.UI[i - 1]).apply();
+                    recreate();
+                })
+                .setNegativeButton(R.string.cancel, null).show();
     }
 
     private void step(boolean done, int title, int sub, View.OnClickListener l) {
@@ -132,7 +175,7 @@ public class MainActivity extends Base {
         t.addView(line(bold(c.name, 17, INK)));
         Chat.Msg m = c.msgs.isEmpty() ? null : c.msgs.get(c.msgs.size() - 1);
         String sub = !c.on ? getString(R.string.chat_off) : m == null ? getString(R.string.chat_wait)
-                : m.reader != null ? m.reader : m.german;
+                : m.reader != null ? m.reader : m.theirs;
         t.addView(line(text(sub, 14, MUTED)), row(2));
         r.addView(t, fill());
         Switch s = new Switch(this);
@@ -144,7 +187,7 @@ public class MainActivity extends Base {
             else confirmOn(c);
         });
         LinearLayout.LayoutParams p = lp(-2, dp(48));
-        p.leftMargin = dp(12);
+        p.setMarginStart(dp(12));
         r.addView(s, p);
         r.setOnClickListener(v -> {
             if (c.on) startActivity(new Intent(this, ChatActivity.class).putExtra("key", c.key));

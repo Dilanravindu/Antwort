@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.dilan.antwort'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.dilan.antwort'
+        minSdk 28
+        targetSdk 36
+        def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
+        versionCode Integer.parseInt(run)
+        versionName '0.1.' + run
+    }
+    signingConfigs {
+        // හැම build එකකම එකම key එක: update කරද්දී uninstall කරන්න ඕන නෑ
+        debug {
+            storeFile file('debug.keystore')
+            storeType 'PKCS12'
+            storePassword 'android'
+            keyAlias 'debugkey'
+            keyPassword 'android'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

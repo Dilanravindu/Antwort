@@ -4,13 +4,20 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -21,11 +28,15 @@ class Translator {
         void on(String text, Prompts.Fail fail);
     }
 
-    // පළවෙනි එක බැරි වුණොත් (limit / අයින් කරලා) ඊළඟ එක
-    private static final String[] MODELS = {"gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"};
+    // වේගවත්ම එක මුලින්
+    private static final String[] MODELS = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"};
+    private static final long PATIENCE = 3000, LIMIT = 20000;
+    private final Map<String, Long> resting = new ConcurrentHashMap<>();
+    /** අන්තිම පරිවර්තනයට ගිය වෙලාව (Settings එකේ පෙන්නනවා). */
+    volatile String last;
 
     private final SharedPreferences prefs;
-    private final ExecutorService pool = Executors.newFixedThreadPool(2);
+    private final ExecutorService pool = Executors.newCachedThreadPool();
     private final Handler main = new Handler(Looper.getMainLooper());
 
     Translator(Context c) { prefs = c.getSharedPreferences("app", Context.MODE_PRIVATE); }
@@ -49,48 +60,87 @@ class Translator {
         ask(key.trim(), Prompts.toReader(false), Prompts.wrap("Guten Morgen", null), d);
     }
 
+    private static class ApiError extends IOException {
+        final Prompts.Fail fail;
+        ApiError(Prompts.Fail f) { fail = f; }
+    }
+
     private void ask(String key, String system, String user, Done d) {
         if (key.isEmpty()) {
             main.post(() -> d.on(null, Prompts.Fail.KEY));
             return;
         }
         pool.execute(() -> {
+            long t0 = SystemClock.elapsedRealtime();
+            List<Throwable> errors = new CopyOnWriteArrayList<>();
             String out = null;
-            Prompts.Fail fail = Prompts.Fail.OTHER;
             try {
                 String body = Prompts.body(system, user);
-                for (String m : MODELS) {
-                    HttpURLConnection h = (HttpURLConnection) new URL(BuildConfig.API + m + ":generateContent").openConnection();
-                    try {
-                        h.setRequestMethod("POST");
-                        h.setConnectTimeout(12000);
-                        h.setReadTimeout(40000);
-                        h.setDoOutput(true);
-                        h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                        h.setRequestProperty("x-goog-api-key", key);
-                        h.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
-                        int code = h.getResponseCode();
-                        String r = read(code < 400 ? h.getInputStream() : h.getErrorStream());
-                        if (code == 200) {
-                            out = Prompts.answer(r);
-                            break;
-                        }
-                        Prompts.Fail f = Prompts.fail(code, r);
-                        if (fail != Prompts.Fail.QUOTA) fail = f;
-                        if (!Prompts.tryNext(code)) break;
-                    } finally {
-                        h.disconnect();
+                List<String> order = order();
+                List<Callable<String[]>> tries = new ArrayList<>();
+                for (String m : order) tries.add(() -> call(m, key, body));
+                String[] win = Race.run(tries, PATIENCE, LIMIT, pool, errors);
+                if (win != null) {
+                    out = win[1];
+                    // පරක්කු වුණ එක ටික වෙලාවක් අන්තිමට: ඊළඟ message එකට ආයෙත් බලන් ඉන්න ඕන නෑ
+                    for (String m : order) {
+                        if (m.equals(win[0])) break;
+                        rest(m, 120);
                     }
+                    last = String.format(Locale.US, "%.1f s (%s)", (SystemClock.elapsedRealtime() - t0) / 1000f, win[0]);
                 }
-            } catch (IOException e) {
-                fail = Prompts.Fail.NET;
             } catch (Exception e) {
-                fail = Prompts.Fail.OTHER;
+                errors.add(e);
             }
             String o = out;
-            Prompts.Fail f = fail;
+            Prompts.Fail f = worst(errors);
             main.post(() -> d.on(o, o == null ? f : null));
         });
+    }
+
+    private String[] call(String model, String key, String body) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(BuildConfig.API + model + ":generateContent").openConnection();
+        h.setRequestMethod("POST");
+        h.setConnectTimeout(8000);
+        h.setReadTimeout((int) LIMIT);
+        h.setDoOutput(true);
+        h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        h.setRequestProperty("x-goog-api-key", key);
+        h.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+        int code = h.getResponseCode();
+        // disconnect() කරන්නෑ: එකම connection එක ඊළඟ එකටත් ගන්න පුළුවන්, ඒක වේගවත්
+        String r = read(code < 400 ? h.getInputStream() : h.getErrorStream());
+        if (code == 200) {
+            String a = Prompts.answer(r);
+            if (a == null) throw new ApiError(Prompts.Fail.OTHER);
+            return new String[]{model, a};
+        }
+        if (code == 404) rest(model, 24 * 3600);
+        else if (code == 429 || code >= 500) rest(model, 120);
+        throw new ApiError(Prompts.fail(code, r));
+    }
+
+    private void rest(String model, int seconds) {
+        resting.merge(model, SystemClock.elapsedRealtime() + seconds * 1000L, Math::max);
+    }
+
+    private List<String> order() {
+        long now = SystemClock.elapsedRealtime();
+        List<String> ok = new ArrayList<>(), tired = new ArrayList<>();
+        for (String m : MODELS) (resting.getOrDefault(m, 0L) > now ? tired : ok).add(m);
+        ok.addAll(tired);
+        return ok;
+    }
+
+    private static Prompts.Fail worst(List<Throwable> errors) {
+        Prompts.Fail f = errors.isEmpty() ? Prompts.Fail.NET : Prompts.Fail.OTHER;   // හිස් = කාලය ඉවරයි
+        for (Throwable e : errors) {
+            Prompts.Fail x = e instanceof ApiError ? ((ApiError) e).fail
+                    : e instanceof IOException ? Prompts.Fail.NET : Prompts.Fail.OTHER;
+            if (x == Prompts.Fail.KEY) return x;
+            if (x == Prompts.Fail.QUOTA || (x == Prompts.Fail.NET && f == Prompts.Fail.OTHER)) f = x;
+        }
+        return f;
     }
 
     private static String read(InputStream in) throws IOException {

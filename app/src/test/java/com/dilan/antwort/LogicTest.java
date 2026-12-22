@@ -35,8 +35,6 @@ public class LogicTest {
         assertEquals(Prompts.Fail.KEY, Prompts.fail(400, "{\"reason\": \"API_KEY_INVALID\"}"));
         assertEquals(Prompts.Fail.QUOTA, Prompts.fail(429, ""));
         assertEquals(Prompts.Fail.OTHER, Prompts.fail(500, null));
-        assertTrue(Prompts.tryNext(404));
-        assertFalse(Prompts.tryNext(400));
     }
 
     @Test public void repeatedNotificationsAreNotNewMessages() throws Exception {
@@ -58,5 +56,29 @@ public class LogicTest {
         c.key = "k"; c.name = "Mama"; c.pkg = "com.whatsapp";
         c.incoming(1, "private");
         assertFalse(c.json().toString().contains("private"));
+    }
+
+    private static java.util.concurrent.Callable<String> after(long ms, String v) {
+        return () -> {
+            Thread.sleep(ms);
+            if (v == null) throw new java.io.IOException("x");
+            return v;
+        };
+    }
+
+    private static String race(long patience, long limit, java.util.List<Throwable> errors, java.util.List<java.util.concurrent.Callable<String>> t) throws Exception {
+        java.util.concurrent.ExecutorService p = java.util.concurrent.Executors.newCachedThreadPool();
+        try { return Race.run(t, patience, limit, p, errors); } finally { p.shutdownNow(); }
+    }
+
+    @Test(timeout = 5000) public void slowOrFailingModelDoesNotHoldUpTheAnswer() throws Exception {
+        java.util.List<Throwable> e = new java.util.ArrayList<>();
+        assertEquals("a", race(300, 3000, e, Arrays.asList(after(10, "a"), after(0, "b"))));
+        assertEquals("b", race(100, 60000, e, Arrays.asList(after(30000, "a"), after(10, "b"))));
+        assertTrue(e.isEmpty());
+        assertEquals("b", race(60000, 60000, e, Arrays.asList(after(10, null), after(10, "b"))));   // වැරදුනොත් බලන් ඉන්නෑ
+        assertEquals(1, e.size());
+        assertNull(race(50, 60000, e, Arrays.asList(after(10, null), after(10, null))));
+        assertNull(race(50, 200, e, Arrays.asList(after(30000, "a"))));
     }
 }

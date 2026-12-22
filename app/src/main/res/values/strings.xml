@@ -24,8 +24,9 @@
   <string name="lang_si" translatable="false">සිංහල</string>
   <string name="lang_en" translatable="false">English</string>
   <string name="change_key">Gemini API key එක වෙනස් කරන්න</string>
+  <string name="last_time">අන්තිම පරිවර්තනයට ගිය වෙලාව: %1$s</string>
   <string name="key_title">Gemini API key</string>
-  <string name="key_body">Google AI Studio එකට ගිහින් \"Create API key\" ඔබලා, ඒක copy කරලා මෙතන paste කරන්න. Key එක save වෙන්නේ මේ phone එකේ විතරයි.</string>
+  <string name="key_body">පහළ \"Key එක ගන්න\" ඔබන්න. එතන API Keys page එකේ \"Create API key\" button එක ඔබලා, හැදුණු key එක copy කරලා මෙතන paste කරන්න. Key එක save වෙන්නේ මේ phone එකේ විතරයි.</string>
   <string name="key_get">Key එක ගන්න</string>
   <string name="save">Save</string>
   <string name="cancel">එපා</string>

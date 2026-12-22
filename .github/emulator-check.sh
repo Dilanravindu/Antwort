@@ -31,7 +31,7 @@ sent() { adb logcat -d -s FAKEWA | grep -qF "$1"; ok $? "WhatsApp got: $1"; }
 adb shell am start -W -n $P/.MainActivity; shot 01-setup
 tap "Gemini API key එක දාන්න"
 tap "EditText" class; adb shell input text "test-key-123"; shot 02-key 1
-tap "Save"; sleep 4
+tap "Save"; sleep 7
 adb shell cmd notification allow_listener $P/$P.Listener
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS; sleep 2
 msg Mama "Privat 4711"
@@ -60,8 +60,10 @@ adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -n $P
 has "මේක දාන්න"
 adb shell input keyevent BACK
 adb shell cmd uimode night yes; adb shell settings put system font_scale 1.3; sleep 2
-adb shell am start -W -n $P/.MainActivity; shot 13-large-text
+adb shell am start -W -n $P/.MainActivity; sleep 1; adb shell input keyevent BACK; adb shell am start -W -n $P/.MainActivity; shot 13-large-text
 ! grep -q 4711 /tmp/gemini.log; ok $? "Mama's chat never sent"
+[ "$(grep -c "3.5-flash-lite" /tmp/gemini.log)" -le 3 ]; ok $? "slow model is skipped after the first time"
+has "අන්තිම පරිවර්තනයට"
 adb logcat -d -b crash > shots/crash.txt
 ! grep -q "$P" shots/crash.txt; ok $? "no crash"
 cp /tmp/gemini.log shots/

@@ -92,6 +92,9 @@ public class MainActivity extends Base {
         lang.addView(choice(R.string.lang_en, false), p);
         root.addView(lang, row(8));
         if (key) root.addView(button(R.string.change_key, false, v -> askKey()), row(12));
+        if (App.translator.last != null) {
+            root.addView(text(getString(R.string.last_time, App.translator.last), 14, MUTED), row(12));
+        }
     }
 
     private View choice(int label, boolean sinhala) {

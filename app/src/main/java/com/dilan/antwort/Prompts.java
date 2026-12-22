@@ -51,7 +51,7 @@ final class Prompts {
                 .put("system_instruction", new JSONObject().put("parts", parts(system)))
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", parts(user))))
                 .put("generationConfig", new JSONObject()
-                        .put("thinkingConfig", new JSONObject().put("thinkingLevel", "low")))
+                        .put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal")))
                 .toString();
     }
 
@@ -84,9 +84,6 @@ final class Prompts {
         if (code == 401 || code == 403 || (body != null && body.contains("API_KEY_INVALID"))) return Fail.KEY;
         return code == 429 ? Fail.QUOTA : Fail.OTHER;
     }
-
-    /** මේ model එක බැරි නම් ඊළඟ එක බලන්න ඕනද. */
-    static boolean tryNext(int code) { return code == 404 || code == 429 || code >= 500; }
 
     /** "Chef (3 messages)" / "Team (2 messages): Anna" -> නම විතරක්. */
     static String cleanTitle(String t) {

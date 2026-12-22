@@ -70,6 +70,7 @@ abstract class Base extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);   // Arabic screen එකේ Latin නම් වම් පැත්තට යන්නෑ
         t.setLineSpacing(0, 1.12f);   // සිංහල අකුරු වලට ඉඩ
         return t;
     }

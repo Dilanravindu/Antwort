@@ -125,6 +125,7 @@ public class ChatActivity extends Base {
         boolean on = c.formal == formal;
         TextView t = bold(s, 15, on ? ON_GOLD : MUTED);
         t.setGravity(Gravity.CENTER);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         t.setMinWidth(dp(52));
         t.setMinHeight(dp(44));
         t.setPadding(dp(12), 0, dp(12), 0);
